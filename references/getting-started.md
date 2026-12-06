@@ -34,7 +34,7 @@ curl -sS -H "Authorization: Bearer $REELFLOW_API_KEY" https://api.reelflowai.app
 
 ## 计费速查
 
-- 数据 API（`/xiaohongshu/*` 等）：2 积分/次，成功才扣。
-- 生图/封面（`/reelflow/image`、`/reelflow/cover`）：按模型单价×张数（默认高质量 ≈3 积分/张），响应 `creditsTotal` 是确切值。
+- 数据 API：按平台按次扣（0.5–2 积分/次，如抖音/TikTok/推特等 0.5、小红书 2），成功才扣；单价以接口文档为准。
+- 生图（`/reelflow/image`）：按模型单价×张数（默认高质量 ≈3 积分/张），响应 `creditsTotal` 是确切值。
 - 生图一次可出 1–4 张，批量里失败的那张不计费。
 - 幂等：POST 可带 `Idempotency-Key` 头，同 key 重放返回缓存结果不重复扣费。

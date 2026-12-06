@@ -1,38 +1,71 @@
 ---
 name: reelflow
-description: 用 Reelflow 开放 API（reelflowai.app）做 AI 生图与平台封面图、图床托管（上传图片换公网直链），以及查小红书/抖音等平台数据（搜索/笔记/评论/用户/热榜/蒲公英）。当用户要 生成图片/做封面图/传图床拿外链/查小红书或抖音数据、或提到 Reelflow API 时使用。需要 REELFLOW_API_KEY。
+description: 用 Reelflow 开放 API（reelflowai.app）读取 14 平台社媒数据与 AI-ready 链接解析、进行多模型 AI 生图与异步 AI 视频生成，以及图床托管换取公网直链。当用户要解析社媒链接、查小红书/抖音/TikTok/YouTube/X 等平台数据、生成图片或视频、上传图床，或提到 Reelflow API 时使用。需要 REELFLOW_API_KEY。
 ---
 
-# Reelflow — AI 生图与平台数据（Agent 接口）
+# Reelflow — 社媒数据与多模态生成 API（Agent 接口）
 
-Reelflow 把「AI 生图/封面 + 新媒体平台数据」开放为统一 API。图由 Reelflow 出，数据由 Reelflow 供，都按量消耗用户工作区积分。
+Reelflow 是「让 AI 读懂社媒数据」的开放 API 平台，在同一把 Key 与统一 USD 积分钱包下提供：
+1. **AI-ready 万能社媒链接解析与逐字稿**：
+   - `POST /social/extract`（支持 8 平台：抖音 / 小红书 / X / TikTok / 公众号 / YouTube / Bilibili / Instagram，输出统一 JSON 或高信噪比 Markdown）
+   - `POST /social/creator`（抖音 / 小红书 / X 博主档案与近期作品聚合）
+   - `POST /social/transcript` + `GET /social/transcript/{task_id}`（官方 SRT 字幕直出，无则异步 ASR 逐字稿）
+2. **14 平台 250+ 原始社媒数据端点**：小红书 / 抖音 / TikTok / YouTube / X / Instagram / B 站 / 公众号等
+3. **自媒体辅助创作 API**：`POST /create/analyze`（爆款拆解）、`POST /create/rewrite`（多平台改写）、`POST /create/topics`（选题生成）、`POST /create/prompt-polish`（生图/生视频提示词润色）
+4. **统一多模型生图**：`GET /images/models` + `POST /images/generations`（8 模型 + 参考图生图）
+5. **统一多模型异步视频生成**：`GET /videos/models` + `POST /videos/generations` + `GET /videos/tasks/{task_id}`（14 模型，失败自动退款）
+6. **图床托管**：`POST /images/host`（换取公网直链并写入资产库）
 
 ## 必读要点
 
-- **鉴权**：所有请求 `Authorization: Bearer $REELFLOW_API_KEY`。Base URL：`https://api.reelflowai.app/v1`。未配置 key → 先读 `references/getting-started.md`。
-- **计费**（用户工作区积分）：数据查询 **2 积分/次**；生图/封面 **按模型单价 × 张数**（默认 3 积分/张，响应里有确切 `creditsTotal`）；**失败不扣费**。`GET /credits` 查余额；`402` = 余额不足，直接告诉用户去充值，**不要重试**。
-- **生图一次可出 1–4 张**：同一提示词并行生成，让用户挑。批量里失败的那张不计费。
-- **参数细节以 OpenAPI 为准**：`GET https://api.reelflowai.app/v1/openapi` 有全部端点的参数 schema。本 skill 只写高频用法。
-- `scripts/api.mjs` 是零依赖调用助手（Node ≥ 18）：`node scripts/api.mjs GET /credits`。也可以直接 curl。
-- **也可用 MCP 接入**（Claude Code/Cursor/Codex 原生）：`claude mcp add --transport http reelflow https://api.reelflowai.app/mcp --header "Authorization: Bearer $REELFLOW_API_KEY"`，工具 `list_endpoints`/`call_endpoint`/`generate_image`/`host_image`。本 skill 与 MCP 同源同计费，任选其一。
+- **鉴权**：所有请求携带 `Authorization: Bearer $REELFLOW_API_KEY`，Base URL：`https://api.reelflowai.app/v1`。未配置 Key 时先读 `references/getting-started.md`。
+- **计费**（工作区积分，失败不扣费）：
+  - 账户余额与模型清单查询（`GET /account/balance`、`GET /images/models`、`GET /videos/models`、`GET /videos/tasks/{task_id}`）：**免费**
+  - 原始社媒数据端点：**0.5–2 积分/次**；万能链接解析 `POST /social/extract`：**2 积分/次**
+  - 图片生成：按所选模型单价扣费（默认 `gpt-image-2` 3 积分/张）
+  - 异步视频生成：提交时按模型/时长/分辨率扣费，任务失败自动幂等退款
+  - 遇到 `402` 表示余额不足，直接提示用户充值，**不要重试**
+- **参数以实时 OpenAPI 为准**：`GET https://api.reelflowai.app/v1/openapi` 返回全部最新端点与 schema。
+- `scripts/api.mjs` 是零依赖调用助手（Node ≥ 18）：`node scripts/api.mjs GET /account/balance`，也可以直接用 curl。
+- **支持 MCP 原生接入**（Claude Code / Cursor / Codex）：
+  `claude mcp add --transport http reelflow https://api.reelflowai.app/mcp --header "Authorization: Bearer $REELFLOW_API_KEY"`
+  内置 9 项工具：`extract_social_post`、`list_endpoints`、`call_endpoint`、`list_image_models`、`generate_image`、`list_video_models`、`generate_video`、`get_video_task`、`host_image`。
+
+## 高频命令速查
+
+```bash
+# 1. 万能社媒链接解析（8 平台，返回 AI-ready Markdown）
+node scripts/api.mjs POST /social/extract '{"url":"https://www.bilibili.com/video/BV1xx411c7mD","format":"markdown"}'
+
+# 2. 博主主页档案与近期作品 / 视频口播逐字稿
+node scripts/api.mjs POST /social/creator '{"url":"https://x.com/OpenAI","format":"markdown"}'
+node scripts/api.mjs POST /social/transcript '{"url":"https://v.douyin.com/iRNBho6G/","format":"markdown"}'
+
+# 3. 爆款拆解 / 多平台改写 / 选题生成 / 提示词润色
+node scripts/api.mjs POST /create/analyze '{"url":"https://www.youtube.com/watch?v=dQw4w9WgXcQ"}'
+node scripts/api.mjs POST /create/rewrite '{"content":"核心素材...","target_platform":"xiaohongshu"}'
+node scripts/api.mjs POST /create/prompt-polish '{"idea":"雨夜东京街头孤独咖啡馆","target":"video"}'
+
+# 4. 查看图像/视频模型清单（免费）
+node scripts/api.mjs GET /images/models
+node scripts/api.mjs GET /videos/models
+
+# 5. 多模型文生图（返回公网直链）
+node scripts/api.mjs POST /images/generations '{"prompt":"极简主义建筑光影","model":"seedream-4.5","size":"1024x1024","response_format":"url"}'
+
+# 6. 提交异步视频任务 + 查询结果
+node scripts/api.mjs POST /videos/generations '{"prompt":"雨夜东京街头镜头缓慢推进","model":"seedance-2.0-mini","duration":5,"aspect_ratio":"16:9","resolution":"720p"}'
+node scripts/api.mjs GET /videos/tasks/<task_id>
+```
 
 ## 按任务读参考
 
 | 用户要做… | 读 |
 |---|---|
-| 配置 API key / 首次使用 / 401 排查 | `references/getting-started.md` |
-| 生图 / 做封面（3:4 竖版、9:16 短视频、2.35:1 横版等） | `references/image-cover.md` |
-| 图床：上传本地/生成的图片，换可外链的公网直链 | `references/image-host.md` |
+| 配置 API Key / 首次使用 / 401 排查 | `references/getting-started.md` |
+| 生图（多模型、尺寸比例、参考图） | `references/image-generation.md` |
+| 图床：上传本地或生成的图片，换可外链公网直链 | `references/image-host.md` |
 | 查小红书数据（搜笔记/热榜/评论/用户/话题/蒲公英博主） | `references/xhs-data.md` |
-| 查抖音 / TikTok / YouTube 数据 | 直接查 `GET /api/v1/openapi`，用法与小红书数据同构 |
+| 查抖音 / TikTok / YouTube / X 等平台数据 | 直接查 `GET /api/v1/openapi`，用法与小红书数据同构 |
 
-**定位参考文件**：以上路径相对于本 SKILL.md 所在目录。若你的 agent 未提供 skill 目录（安装位置随工具而异，如 Claude Code 的 `~/.claude/skills`、Codex 的 `~/.codex/skills`），先定位：`find ~/.claude ~/.codex .claude .codex -name SKILL.md -path '*reelflow*' 2>/dev/null`。
-
-## 已下线的能力（不要再调）
-
-以下端点曾经存在，现已随产品收敛下线，调用会返回 `not_found`：
-
-- `/reelflow/xhs_publish`（小红书扫码发布中转页）
-- `/reelflow/lvshu_publish`、`/reelflow/mp_accounts`（小绿书/公众号图文直发）
-
-小红书**数据**查询不受影响，仍然可用。
+**定位参考文件**：以上路径相对于本 `SKILL.md` 所在目录。若当前 Agent 未注入 skill 目录，可先查找：`find ~/.claude ~/.codex .claude .codex -name SKILL.md -path '*reelflow*' 2>/dev/null`。

@@ -1,6 +1,6 @@
 # 图床：上传图片换公网直链
 
-把本地图片（或任何你手上的图片字节）上传到 Reelflow 图床（阿里云 OSS），返回**稳定的公网直链**，可直接用于 Markdown 外链、网页、小红书/公众号发布素材等。图片同时登记进用户的 Reelflow 资产库。
+把本地图片（或任何你手上的图片字节）上传到 Reelflow 图床（阿里云 OSS），返回**稳定的公网直链**，可直接用于 Markdown 外链或网页。图片同时登记进用户的 Reelflow 资产库。
 
 - 端点：`POST /images/host`（Base：`https://api.reelflowai.app/v1`）
 - 计费：**1 积分/次**，仅成功计费
@@ -58,4 +58,3 @@ fetch("https://api.reelflowai.app/v1/images/host", {
 ## 典型组合用法
 
 - **生图 → 图床**：`/images/generations` 传 `response_format: "url"` 已经直接返回托管直链，无需再过图床。图床用于**你自己已有的图**（本地文件、其他工具产物）。
-- **图床 → 小红书发布**：先 `POST /images/host` 拿直链，再把直链填进 `/rednote/publish` 的 `images` 数组（该端点要求图片 URL 公网可访问，图床直链正好满足）。

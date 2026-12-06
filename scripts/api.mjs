@@ -3,7 +3,7 @@
 // 用法:
 //   node api.mjs GET  /credits
 //   node api.mjs GET  "/xiaohongshu/app_v2/search_notes?keyword=咖啡&page=1"
-//   node api.mjs POST /reelflow/cover '{"platform":"xhs","subject":"手冲咖啡","title":"3步冲出好咖啡"}'
+//   node api.mjs POST /reelflow/image '{"prompt":"雨后的城市街道","count":2}'
 // 环境变量: REELFLOW_API_KEY(必填), REELFLOW_BASE(默认 https://api.reelflowai.app/v1)
 
 const [method, path, body] = process.argv.slice(2)
