@@ -12,7 +12,7 @@ Reelflow 是「让 AI 读懂社媒数据」的开放 API 平台，在同一把 K
    - `POST /social/transcript` + `GET /social/transcript/{task_id}`（官方 SRT 字幕直出，无则异步 ASR 逐字稿）
 2. **14 平台 250+ 原始社媒数据端点**：小红书 / 抖音 / TikTok / YouTube / X / Instagram / B 站 / 公众号等
 3. **自媒体辅助创作 API**：`POST /create/analyze`（爆款拆解）、`POST /create/rewrite`（多平台改写）、`POST /create/topics`（选题生成）、`POST /create/prompt-polish`（生图/生视频提示词润色）
-4. **统一多模型生图**：`GET /images/models` + `POST /images/generations`（8 模型 + 参考图生图）
+4. **统一多模型生图**：`GET /images/models` + `POST /images/generations`（11 模型：GPT Image 2.6 Flare / Sunburst、Nano Banana 3 最高 8K、Seedream 5.0 等 + 参考图生图）
 5. **统一多模型异步视频生成**：`GET /videos/models` + `POST /videos/generations` + `GET /videos/tasks/{task_id}`（14 模型，失败自动退款）
 6. **图床托管**：`POST /images/host`（换取公网直链并写入资产库）
 
@@ -22,7 +22,7 @@ Reelflow 是「让 AI 读懂社媒数据」的开放 API 平台，在同一把 K
 - **计费**（工作区积分，失败不扣费）：
   - 账户余额与模型清单查询（`GET /account/balance`、`GET /images/models`、`GET /videos/models`、`GET /videos/tasks/{task_id}`）：**免费**
   - 原始社媒数据端点：**0.5–2 积分/次**；万能链接解析 `POST /social/extract`：**2 积分/次**
-  - 图片生成：按所选模型单价扣费（默认 `gpt-image-2` 3 积分/张）
+  - 图片生成：按所选模型与分辨率档位计费（默认 `gpt-image-2` 3 积分/张；`gpt-image-2.6-flare` 4 积分起、`nano-banana-3` 5 积分起，最高 8K）
   - 异步视频生成：提交时按模型/时长/分辨率扣费，任务失败自动幂等退款
   - 遇到 `402` 表示余额不足，直接提示用户充值，**不要重试**
 - **参数以实时 OpenAPI 为准**：`GET https://api.reelflowai.app/v1/openapi` 返回全部最新端点与 schema。
@@ -50,8 +50,9 @@ node scripts/api.mjs POST /create/prompt-polish '{"idea":"雨夜东京街头孤�
 node scripts/api.mjs GET /images/models
 node scripts/api.mjs GET /videos/models
 
-# 5. 多模型文生图（返回公网直链）
-node scripts/api.mjs POST /images/generations '{"prompt":"极简主义建筑光影","model":"seedream-4.5","size":"1024x1024","response_format":"url"}'
+# 5. 多模型文生图（返回公网直链，支持 resolution 1k/2k/4k/8k）
+node scripts/api.mjs POST /images/generations '{"prompt":"极简主义建筑光影","model":"gpt-image-2.6-flare","size":"3:4","resolution":"1k","response_format":"url"}'
+node scripts/api.mjs POST /images/generations '{"prompt":"清晨雪山湖泊倒影，写实摄影","model":"nano-banana-3","size":"16:9","resolution":"8k","response_format":"url"}'
 
 # 6. 提交异步视频任务 + 查询结果
 node scripts/api.mjs POST /videos/generations '{"prompt":"雨夜东京街头镜头缓慢推进","model":"seedance-2.0-mini","duration":5,"aspect_ratio":"16:9","resolution":"720p"}'
